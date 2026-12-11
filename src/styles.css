@@ -1,3 +1,11 @@
+/* Bravura by Steinberg Media Technologies, SIL Open Font License 1.1 (public/fonts/Bravura-OFL.txt).
+   Sheet view draws every musical glyph from it; one em is four staff spaces. */
+@font-face {
+  font-family: 'Bravura';
+  src: url('/fonts/Bravura.woff2') format('woff2');
+  font-display: block;
+}
+
 /* Paper and pen: warm paper, black ink hairlines, a few light inks here and there.
    References: player-piano rolls, bank-book ledgers, the 1972 Olympia schedules. */
 :root {
@@ -603,6 +611,7 @@ button.danger:hover { background: var(--danger-fill); }
 #btn-metronome.on,
 #btn-sustain.on { background: var(--highlight); color: var(--on-highlight); }
 #btn-falling.on { background: var(--teal); color: var(--on-accent); }
+#btn-sheet.on { background: var(--teal); color: var(--on-accent); }
 
 .transcribe-card { width: min(600px, calc(100vw - 32px)); padding: 14px 18px 12px; }
 .dialog-buttons { flex-wrap: wrap; }

@@ -3,7 +3,10 @@ import type { Session } from '../library/session';
 
 import { $ } from './dom';
 
-export function mountFileBar(session: Session, opts: { onToggleSidebar: () => void }): { openFilePicker: () => void } {
+export function mountFileBar(
+  session: Session,
+  opts: { onToggleSidebar: () => void; sheetUnit: () => number },
+): { openFilePicker: () => void } {
   const name = $<HTMLInputElement>('track-name');
   // Fields clip their text, which would cut Ballet's swashes; when not editing, an unclipped
   // label in front shows the name instead.
@@ -12,6 +15,7 @@ export function mountFileBar(session: Session, opts: { onToggleSidebar: () => vo
   const save = $<HTMLButtonElement>('btn-save');
   const open = $<HTMLButtonElement>('btn-open');
   const download = $<HTMLButtonElement>('btn-download');
+  const xml = $<HTMLButtonElement>('btn-xml');
   const sidebar = $<HTMLButtonElement>('btn-sidebar');
   const fileInput = $<HTMLInputElement>('file-input');
 
@@ -33,6 +37,7 @@ export function mountFileBar(session: Session, opts: { onToggleSidebar: () => vo
 
   save.addEventListener('click', () => void session.save());
   download.addEventListener('click', () => session.download());
+  xml.addEventListener('click', () => session.downloadMusicXml(opts.sheetUnit()));
   sidebar.addEventListener('click', opts.onToggleSidebar);
   const openFilePicker = () => fileInput.click();
   open.addEventListener('click', openFilePicker);

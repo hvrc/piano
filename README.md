@@ -38,6 +38,7 @@ Press `?` (or the ? button) in the app to see every shortcut.
 
 | Computer keyboard | `M` (or the keyboard button) toggles it. `A W S E D F T G Y H U J K O L P ; '` play C up to the F an octave and a half above. `Z`/`X` shift the octave, `C`/`V` change velocity by 20. The orange bar beside the keys shows the playable range. It uses physical key positions, so it works on any keyboard layout |
 | Tracks | Edit the name in the top bar, then `⌘S` saves (`⇧⌘S` saves a copy). The dot means unsaved changes. The sidebar lists saved tracks: click one to open it, hover for download and delete (click delete twice). **+ New** starts an empty roll. You're asked before unsaved work is discarded |
+| MusicXML | The 🗎 button downloads the roll as `.musicxml`: the same engraving, opened by MuseScore, Sibelius or Finale, which is the way to print it or make a PDF |
 | MIDI | The ↓ button downloads the roll as a `.mid` file. The ↑ button (`⌘O`), or dropping a `.mid` on the window, opens one as a new unsaved roll. Format 0/1 files are read with all channels merged and GM drums dropped. Exports are format 0 at 480 PPQ with tempo, 4/4 and the Acoustic Grand program |
 
 | Settings | The ⚙ button (or `?`) opens **Settings**: theme, a default note colour (remembered in this browser for every session), the MIDI keyboard connection, the sound status, and all shortcuts |
@@ -46,6 +47,7 @@ Press `?` (or the ? button) in the app to see every shortcut.
 | Recording | **Record** (● or `R`/`F9`) starts playback and writes whatever you play — computer keyboard or MIDI keyboard — into the roll at the beat you heard it. Held notes grow live; the pedal extends them; a take is one undo step. Press Record again (or pause) to stop |
 | Metronome | The ⏱ button (or `O`) clicks on every beat while playing or recording, accented on each bar's downbeat. Remembered |
 | Synthesia mode | The 🎹 button (or `V`; `Esc` returns) shows your notes falling onto a piano keyboard, in their colours, with keys lighting up as they play. Click to play/pause |
+| Sheet music | The ♪ button (or `N`; `Esc` returns) engraves the roll on a grand staff: two clefs split at middle C, a key signature guessed from the notes, bar lines, rests, chords, beams, ties and accidentals. Scroll with the wheel, ⌘-scroll (or pinch) to resize the staves, and click a note to move the playhead there. While Follow is on, the page keeps up with playback. Timing is rounded to the grid — 1/16 by default, or whatever the Grid menu says between 1/8 and 1/32 — and the caption under the page names the tempo, key and rounding |
 | Transcribe audio | The 🎙 button records a piano from the microphone (or opens an audio file) and, after recording, turns it into notes with Spotify's Basic Pitch model, running in the browser — nothing is uploaded. "Clean" detection (default) avoids extra notes; "Sensitive" catches soft notes. The result opens as a new unsaved roll at the current tempo |
 
 Octave naming follows Live: MIDI 60 = **C3**, full range C-2 (0) to G8 (127).
@@ -64,7 +66,7 @@ The ◐ button cycles through every theme, and your choice is remembered:
 
 Each theme has a CSS variable block (`:root[data-theme=…]` in `styles.css`) plus a canvas palette (`render/theme.ts`).
 
-Fonts: Bungee Hairline for text, numbers and buttons, and Ballet for the handwritten titles and labels (Google Fonts).
+Fonts: Bungee Hairline for text, numbers and buttons, and Ballet for the handwritten titles and labels (Google Fonts). Sheet view draws its clefs, noteheads, rests and accidentals from **Bravura** by Steinberg (SIL Open Font License 1.1, in `public/fonts/`, licence alongside it) — a SMuFL font, so one em is four staff spaces and every glyph hangs from the staff position it belongs to.
 
 ## Architecture
 
@@ -75,12 +77,16 @@ src/
   model/note.ts           Note / NoteData, velocity limits, note helpers (shared with server & tests)
   model/track.ts          saved-track format + limits (BPM, sizes, id/key formats), shared with the server
   music/pitch.ts          pitch names (Live convention), black/white keys, range checks
+  music/notation.ts       notes → engraved score: quantise, split the hands, rests, ties, beams,
+                          key signature and spelling (pure; unit-tested in Node)
+  music/musicxml.ts       the engraved score as MusicXML 4.0 (pure; unit-tested in Node)
   state/store.ts          notes, selection, bpm, position, grid, mode, loop, keyboard; undo/redo snapshots
   timeline/grid.ts        grid divisions, snapping, bar.beat.sixteenth formatting
   timeline/viewport.ts    beat/pitch ↔ pixel mapping, scroll, zoom (announces changes via onChange)
   render/layout.ts        where every region sits on the canvas (shared by renderer + editor)
   render/renderer.ts      canvas drawing: grid, notes, ruler, loop brace, keyboard, velocity lane
   render/theme.ts         colours
+  render/sheet.ts         Sheet view: systems, staves, glyphs, beams, playhead
   editing/editor.ts       pointer interactions (draw, select, move, resize, marquee, velocity, loop, ruler)
   editing/commands.ts     undoable note operations shared by mouse and keyboard
   editing/transforms.ts   pure Humanize / Legato (unit-tested in Node)

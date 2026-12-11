@@ -15,6 +15,7 @@
 //    draw a new loop, click to switch it on/off); the scrub strip moves the playhead; dragging the
 //    beat strip zooms (vertical) / scrolls (horizontal).
 import { getAudioContext, playNow, unlockAudio } from '../audio/context';
+import type { SheetView } from '../render/sheet';
 import type { Instrument, Voice } from '../audio/instrument';
 import { clampPitch, isValidPitch, MAX_PITCH, MIN_PITCH } from '../music/pitch';
 import { clampVelocity, DEFAULT_VELOCITY, noteBounds, noteEnd, type Note } from '../model/note';
@@ -106,6 +107,7 @@ export class Editor {
     private instrument: Instrument,
     private transport: Transport,
     private invalidate: () => void,
+    private sheet: SheetView,
   ) {
     canvas.addEventListener('pointerdown', (e) => this.onDown(e));
     canvas.addEventListener('pointermove', (e) => this.onMove(e));
@@ -267,6 +269,13 @@ export class Editor {
     if (this.store.view === 'falling') {
       unlockAudio();
       this.transport.toggle(); // Synthesia mode: click to play / pause
+      return;
+    }
+    if (this.store.view === 'sheet') {
+      unlockAudio();
+      const sp = this.local(e);
+      const beat = this.sheet.beatAt(sp.x, sp.y);
+      if (beat !== null) this.transport.seek(beat);
       return;
     }
     this.syncMods(e);
@@ -448,7 +457,7 @@ export class Editor {
   // ------------------------------------------------------------ pointer move
 
   private onMove(e: PointerEvent): void {
-    if (this.store.view === 'falling') {
+    if (this.store.view === 'falling' || this.store.view === 'sheet') {
       if (this.canvas.style.cursor !== 'pointer') this.canvas.style.cursor = 'pointer';
       return;
     }
@@ -865,6 +874,13 @@ export class Editor {
   private onWheel(e: WheelEvent): void {
     e.preventDefault();
     if (this.store.view === 'falling') return;
+    if (this.store.view === 'sheet') {
+      const step = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? this.layout.height : 1;
+      if (e.ctrlKey || e.metaKey) this.sheet.zoomBy(Math.exp(-Math.max(-60, Math.min(60, e.deltaY * step)) * 0.004));
+      else this.sheet.scrollBy(e.deltaY * step);
+      this.invalidate();
+      return;
+    }
     const p = this.local(e);
     const g = this.layout.toGrid(p);
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? this.vp.height : 1;

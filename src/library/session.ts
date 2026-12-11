@@ -1,6 +1,7 @@
 // The open document: which saved track (if any) is loaded, its name, and whether it has
 // unsaved changes. Coordinates saving, opening, importing and exporting tracks.
 import { decodeMidi, encodeMidi, MidiParseError } from '../midi/smf';
+import { toMusicXml } from '../music/musicxml';
 import type { Note, NoteData } from '../model/note';
 import type { Transport } from '../playback/transport';
 import { DEFAULT_LOOP, type LoopSettings, type Store } from '../state/store';
@@ -249,6 +250,13 @@ export class Session {
     saveFile(`${fileSafe(name)}.mid`, encodeMidi({ name, bpm: this.store.bpm, notes: this.store.notes.map(toData) }));
   }
 
+  /** The roll as MusicXML, for MuseScore, Sibelius or Finale — and from there, a printed page. */
+  downloadMusicXml(unit?: number): void {
+    const name = this.name.trim() || 'Untitled';
+    const xml = toMusicXml(this.store.notes.map(toData), { title: name, bpm: this.store.bpm, unit });
+    saveText(`${fileSafe(name)}.musicxml`, xml, 'application/vnd.recordare.musicxml+xml');
+  }
+
   downloadTrack(track: TrackRecord): void {
     saveFile(`${fileSafe(track.name)}.mid`, encodeMidi(track));
   }
@@ -272,6 +280,15 @@ function toData({ id: _id, ...data }: Note): NoteData {
 
 function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
+}
+
+function saveText(filename: string, text: string, type: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function fileSafe(name: string): string {

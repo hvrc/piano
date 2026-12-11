@@ -8,6 +8,7 @@ import { BEATS_PER_BAR, gridStep, isMultiple } from '../timeline/grid';
 import type { Viewport } from '../timeline/viewport';
 import { BEAT_H, KEYS_W, LOOP_H, PANEL_RADIUS, RULER_H, SCRUB_H, VEL_H, type Layout } from './layout';
 import type { Overlay } from './overlay';
+import type { SheetView } from './sheet';
 import { C, FONT, labelOn, noteFill, paperGrain, SERIF } from './theme';
 import { prefs } from '../state/prefs';
 
@@ -35,6 +36,7 @@ export class Renderer {
     private layout: Layout,
     private overlay: Overlay,
     private playheadBeat: () => number,
+    private sheet: SheetView,
   ) {
     // Transparent outside the panels, so the real page (and its grain) shows through the gaps and corners.
     this.g = canvas.getContext('2d')!;
@@ -44,6 +46,7 @@ export class Renderer {
   /** Text widths were measured with a fallback font until the web fonts finished loading. */
   fontsLoaded(): void {
     this.labelWidths.clear();
+    this.sheet.fontsLoaded();
   }
 
   /** After the canvas palette changes: rebuild the paper grain in the new ink. */
@@ -71,6 +74,10 @@ export class Renderer {
     g.clearRect(0, 0, layout.width, layout.height);
     if (this.store.view === 'falling') {
       this.inPanel(0, layout.height, () => this.drawFalling(this.keyGlow()));
+      return;
+    }
+    if (this.store.view === 'sheet') {
+      this.inPanel(0, layout.height, () => this.sheet.draw(g));
       return;
     }
     this.collectVisible();

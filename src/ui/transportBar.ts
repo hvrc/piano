@@ -31,6 +31,7 @@ export function mountTransportBar(
   const sustain = $<HTMLButtonElement>('btn-sustain');
   const follow = $<HTMLButtonElement>('btn-follow');
   const falling = $<HTMLButtonElement>('btn-falling');
+  const sheet = $<HTMLButtonElement>('btn-sheet');
   const keys = $<HTMLButtonElement>('btn-keys');
   const loop = $<HTMLButtonElement>('btn-loop');
   const keysInfo = $<HTMLSpanElement>('keys-info');
@@ -51,6 +52,7 @@ export function mountTransportBar(
   sustain.addEventListener('click', () => prefs.set({ sustain: !prefs.value.sustain }));
   follow.addEventListener('click', () => prefs.set({ follow: !prefs.value.follow }));
   falling.addEventListener('click', () => store.setView(store.view === 'falling' ? 'roll' : 'falling'));
+  sheet.addEventListener('click', () => store.setView(store.view === 'sheet' ? 'roll' : 'sheet'));
   $('btn-transcribe').addEventListener('click', opts.onTranscribe);
   keys.addEventListener('click', opts.onKeys);
 
@@ -125,6 +127,7 @@ export function mountTransportBar(
     sustain.classList.toggle('on', prefs.value.sustain);
     follow.classList.toggle('on', prefs.value.follow);
     falling.classList.toggle('on', store.view === 'falling');
+    sheet.classList.toggle('on', store.view === 'sheet');
     const kb = store.keyboard;
     keys.classList.toggle('on', kb.enabled);
     keysInfo.textContent = kb.enabled ? `${pitchName(kb.base)} · ${kb.velocity}` : '';

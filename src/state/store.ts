@@ -19,8 +19,8 @@ export type ChangeKind =
   | 'recording'
   | 'view';
 
-/** The main view: the piano roll, or Synthesia-style falling notes. */
-export type ViewMode = 'roll' | 'falling';
+/** The main view: the piano roll, Synthesia-style falling notes, or engraved sheet music. */
+export type ViewMode = 'roll' | 'falling' | 'sheet';
 
 /** Live's computer MIDI keyboard: A..' play a 1.5-octave range starting at `base`. */
 export interface KeyboardSettings {

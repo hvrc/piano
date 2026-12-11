@@ -22,6 +22,7 @@ export interface ShortcutContext {
     sustain: () => void;
     follow: () => void;
     falling: () => void;
+    sheet: () => void;
     quantize: () => void;
     quantizeSettings: () => void;
   };
@@ -107,10 +108,11 @@ function handle(c: ShortcutContext, e: KeyboardEvent): boolean {
     case 's': c.actions.sustain(); return true;
     case 'f': c.actions.follow(); return true;
     case 'v': c.actions.falling(); return true;
+    case 'n': c.actions.sheet(); return true;
     case 'Delete':
     case 'Backspace': cmd.deleteSelected(store); return true;
     case 'Escape':
-      if (store.view === 'falling') store.setView('roll');
+      if (store.view !== 'roll') store.setView('roll');
       store.setSelection([]);
       c.toggleHelp(false);
       c.closePopovers();

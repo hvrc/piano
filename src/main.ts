@@ -13,6 +13,7 @@ import { Transport } from './playback/transport';
 import { Layout } from './render/layout';
 import { createOverlay } from './render/overlay';
 import { Renderer } from './render/renderer';
+import { SheetView } from './render/sheet';
 import { Store } from './state/store';
 import { BEATS_PER_BAR } from './timeline/grid';
 import { Viewport } from './timeline/viewport';
@@ -61,8 +62,9 @@ const follow = new PlayheadFollow(store, vp);
 let dirty = true;
 const invalidate = () => (dirty = true);
 
-const renderer = new Renderer(canvas, store, vp, layout, overlay, () => transport.currentBeat());
-const editor = new Editor(canvas, store, vp, layout, overlay, piano, transport, invalidate);
+const sheet = new SheetView(store, layout, () => transport.currentBeat(), invalidate);
+const renderer = new Renderer(canvas, store, vp, layout, overlay, () => transport.currentBeat(), sheet);
+const editor = new Editor(canvas, store, vp, layout, overlay, piano, transport, invalidate, sheet);
 // Live playing (computer keyboard, MIDI keyboard) → sound, lit keys, and the recorder.
 const live = new LiveInput(piano, (held) => {
   overlay.heldKeys = held;
@@ -80,6 +82,8 @@ vp.onChange = () => {
 store.subscribe((kind) => {
   // The playhead moving doesn't change what's under a still mouse.
   if (kind !== 'position' && kind !== 'playing') editor.refreshHover();
+  // Sheet view's engraving depends on the notes and on the quantisation grid.
+  if (kind === 'notes' || kind === 'grid') sheet.invalidate();
   invalidate();
 });
 transport.onJump = (beat) => {
@@ -94,6 +98,8 @@ prefs.subscribe(() => {
 
 /** After opening a track: back to the start, centred on its notes. */
 function showDocument(): void {
+  sheet.invalidate();
+  sheet.scroll = 0;
   const pitches = store.notes.map((n) => n.pitch).sort((a, b) => a - b);
   vp.scrollToStart();
   vp.centerOnPitch(pitches.length ? pitches[Math.floor(pitches.length / 2)] : DEFAULT_CENTRE_PITCH);
@@ -137,7 +143,7 @@ const bar = mountTransportBar(store, transport, {
   onRecord: () => recorder.toggle(),
   onTranscribe: () => openTranscribeDialog(openTranscription),
 });
-const fileBar = mountFileBar(session, { onToggleSidebar: toggleSidebar });
+const fileBar = mountFileBar(session, { onToggleSidebar: toggleSidebar, sheetUnit: () => sheet.unit });
 mountSidebar(session);
 const tools = mountTools(store);
 const closeColors = mountColors(store);
@@ -160,6 +166,7 @@ installShortcuts({
     quantize: () => tools.quantize(),
     quantizeSettings: () => tools.openQuantize(),
     falling: () => store.setView(store.view === 'falling' ? 'roll' : 'falling'),
+    sheet: () => store.setView(store.view === 'sheet' ? 'roll' : 'sheet'),
   },
   file: { save: (asCopy) => void session.save(asCopy), open: fileBar.openFilePicker },
 });
@@ -199,6 +206,7 @@ function frame(): void {
     const beat = transport.currentBeat();
     store.setPosition(beat);
     if (store.view === 'roll') follow.tick(beat);
+    if (store.view === 'sheet' && prefs.value.follow) sheet.follow();
     if (store.recording) recorder.tick(beat);
   }
   const beats = Math.max(MIN_BARS * BEATS_PER_BAR, lastNoteEnd, store.position) + TAIL_BARS * BEATS_PER_BAR;
