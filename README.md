@@ -39,6 +39,7 @@ Press `?` (or the ? button) in the app to see every shortcut.
 | Computer keyboard | `M` (or the keyboard button) toggles it. `A W S E D F T G Y H U J K O L P ; '` play C up to the F an octave and a half above. `Z`/`X` shift the octave, `C`/`V` change velocity by 20. The orange bar beside the keys shows the playable range. It uses physical key positions, so it works on any keyboard layout |
 | Tracks | Edit the name in the top bar, then `⌘S` saves (`⇧⌘S` saves a copy). The dot means unsaved changes. The sidebar lists saved tracks: click one to open it, hover for download and delete (click delete twice). **+ New** starts an empty roll. You're asked before unsaved work is discarded |
 | MusicXML | The 🗎 button downloads the roll as `.musicxml`: the same engraving, opened by MuseScore, Sibelius or Finale, which is the way to print it or make a PDF |
+| Print | The 🖨 button (or `⌘P`) prints the sheet music, re-engraved at page size: proper page breaks between systems, a title and the caption on page one, page numbers, and the pages spread to fill the plate. "Save as PDF" in the print dialog gives a PDF. Paper size is A4 or US Letter, picked from your locale and changeable in Settings |
 | MIDI | The ↓ button downloads the roll as a `.mid` file. The ↑ button (`⌘O`), or dropping a `.mid` on the window, opens one as a new unsaved roll. Format 0/1 files are read with all channels merged and GM drums dropped. Exports are format 0 at 480 PPQ with tempo, 4/4 and the Acoustic Grand program |
 
 | Settings | The ⚙ button (or `?`) opens **Settings**: theme, a default note colour (remembered in this browser for every session), the MIDI keyboard connection, the sound status, and all shortcuts |
@@ -86,7 +87,9 @@ src/
   render/layout.ts        where every region sits on the canvas (shared by renderer + editor)
   render/renderer.ts      canvas drawing: grid, notes, ruler, loop brace, keyboard, velocity lane
   render/theme.ts         colours
-  render/sheet.ts         Sheet view: systems, staves, glyphs, beams, playhead
+  render/sheet.ts         Sheet view: systems, staves, glyphs, beams, playhead; and the printed pages
+  render/paging.ts        dealing systems onto printed pages (pure; unit-tested in Node)
+  ui/printSheet.ts        paper sizes, the print-only page DOM, and the browser's print dialog
   editing/editor.ts       pointer interactions (draw, select, move, resize, marquee, velocity, loop, ruler)
   editing/commands.ts     undoable note operations shared by mouse and keyboard
   editing/transforms.ts   pure Humanize / Legato (unit-tested in Node)

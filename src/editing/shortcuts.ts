@@ -23,6 +23,7 @@ export interface ShortcutContext {
     follow: () => void;
     falling: () => void;
     sheet: () => void;
+    print: () => void;
     quantize: () => void;
     quantizeSettings: () => void;
   };
@@ -32,12 +33,15 @@ export interface ShortcutContext {
 export function installShortcuts(c: ShortcutContext): void {
   // (An open dialog captures keydown first and stops it, so nothing here fires behind it.)
   window.addEventListener('keydown', (e) => {
-    // Save / open work everywhere, including while typing a track name.
-    if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key.toLowerCase() === 's' || e.key.toLowerCase() === 'o')) {
+    // Save / open / print work everywhere, including while typing a track name. Print is taken
+    // over so ⌘P engraves the score rather than printing a screenshot of the app.
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && ['s', 'o', 'p'].includes(e.key.toLowerCase())) {
       e.preventDefault();
       (document.activeElement as HTMLElement | null)?.blur?.();
-      if (e.key.toLowerCase() === 's') c.file.save(e.shiftKey);
-      else c.file.open();
+      const key = e.key.toLowerCase();
+      if (key === 's') c.file.save(e.shiftKey);
+      else if (key === 'o') c.file.open();
+      else c.actions.print();
       return;
     }
     const t = e.target as HTMLElement | null;

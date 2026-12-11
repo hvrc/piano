@@ -19,6 +19,7 @@ import { BEATS_PER_BAR } from './timeline/grid';
 import { Viewport } from './timeline/viewport';
 import { $ } from './ui/dom';
 import { mountFileBar } from './ui/fileBar';
+import { defaultPaper, printSheet } from './ui/printSheet';
 import { mountSidebar } from './ui/sidebar';
 import { mountThemeToggle } from './ui/themeToggle';
 import { mountTools } from './ui/tools';
@@ -143,7 +144,11 @@ const bar = mountTransportBar(store, transport, {
   onRecord: () => recorder.toggle(),
   onTranscribe: () => openTranscribeDialog(openTranscription),
 });
-const fileBar = mountFileBar(session, { onToggleSidebar: toggleSidebar, sheetUnit: () => sheet.unit });
+const printScore = (): void => {
+  void printSheet(sheet, session.name, prefs.value.paper ?? defaultPaper());
+};
+
+const fileBar = mountFileBar(session, { onToggleSidebar: toggleSidebar, sheetUnit: () => sheet.unit, onPrint: printScore });
 mountSidebar(session);
 const tools = mountTools(store);
 const closeColors = mountColors(store);
@@ -167,6 +172,7 @@ installShortcuts({
     quantizeSettings: () => tools.openQuantize(),
     falling: () => store.setView(store.view === 'falling' ? 'roll' : 'falling'),
     sheet: () => store.setView(store.view === 'sheet' ? 'roll' : 'sheet'),
+    print: printScore,
   },
   file: { save: (asCopy) => void session.save(asCopy), open: fileBar.openFilePicker },
 });
@@ -221,5 +227,5 @@ function frame(): void {
 requestAnimationFrame(frame);
 
 if (import.meta.env.DEV) {
-  Object.assign(window, { __piano: { store, vp, transport, piano, overlay, session, keyboard, layout, live, midi, recorder } });
+  Object.assign(window, { __piano: { store, vp, transport, piano, overlay, session, keyboard, layout, live, midi, recorder, sheet, printScore } });
 }

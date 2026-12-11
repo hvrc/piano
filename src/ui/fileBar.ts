@@ -5,7 +5,7 @@ import { $ } from './dom';
 
 export function mountFileBar(
   session: Session,
-  opts: { onToggleSidebar: () => void; sheetUnit: () => number },
+  opts: { onToggleSidebar: () => void; sheetUnit: () => number; onPrint: () => void },
 ): { openFilePicker: () => void } {
   const name = $<HTMLInputElement>('track-name');
   // Fields clip their text, which would cut Ballet's swashes; when not editing, an unclipped
@@ -16,6 +16,7 @@ export function mountFileBar(
   const open = $<HTMLButtonElement>('btn-open');
   const download = $<HTMLButtonElement>('btn-download');
   const xml = $<HTMLButtonElement>('btn-xml');
+  const print = $<HTMLButtonElement>('btn-print');
   const sidebar = $<HTMLButtonElement>('btn-sidebar');
   const fileInput = $<HTMLInputElement>('file-input');
 
@@ -38,6 +39,7 @@ export function mountFileBar(
   save.addEventListener('click', () => void session.save());
   download.addEventListener('click', () => session.download());
   xml.addEventListener('click', () => session.downloadMusicXml(opts.sheetUnit()));
+  print.addEventListener('click', opts.onPrint);
   sidebar.addEventListener('click', opts.onToggleSidebar);
   const openFilePicker = () => fileInput.click();
   open.addEventListener('click', openFilePicker);

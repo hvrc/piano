@@ -13,7 +13,7 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.88em' font-size='88'%3E%F0%9F%8E%B9%3C/text%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,align_horizontal_left,audio_file,chevron_right,clear_all,close,coffee,create_new_folder,delete,description,download,drive_file_move,edit,fiber_manual_record,fingerprint,folder,folder_open,follow_the_signs,footprint,keyboard_alt,mic,music_note,palette,pause,pet_supplies,piano,play_arrow,repeat,save,settings,side_navigation,skip_previous,stop,swap_horiz,timer,upload&display=block" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,align_horizontal_left,audio_file,chevron_right,clear_all,close,coffee,create_new_folder,delete,description,download,drive_file_move,edit,fiber_manual_record,fingerprint,folder,folder_open,follow_the_signs,footprint,keyboard_alt,mic,music_note,palette,pause,pet_supplies,piano,play_arrow,print,repeat,save,settings,side_navigation,skip_previous,stop,swap_horiz,timer,upload&display=block" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Bungee+Hairline&family=Ballet:opsz@16..72&display=swap" rel="stylesheet" />
   </head>
   <body>
@@ -137,6 +137,7 @@
             <button id="btn-open" class="icon" title="Open a MIDI file (⌘O) — or drop one on the window" aria-label="Open MIDI file"><span class="msr" aria-hidden="true">upload</span></button>
             <button id="btn-download" class="icon" title="Download this roll as a MIDI file" aria-label="Download MIDI"><span class="msr" aria-hidden="true">download</span></button>
             <button id="btn-xml" class="icon" title="Download as MusicXML — sheet music for MuseScore, Sibelius or Finale (and from there, a PDF)" aria-label="Download MusicXML"><span class="msr" aria-hidden="true">description</span></button>
+            <button id="btn-print" class="icon" title="Print the sheet music (⌘P) — or save it as a PDF from the print dialog" aria-label="Print sheet music"><span class="msr" aria-hidden="true">print</span></button>
           </div>
           <input id="file-input" type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden />
         </div>
@@ -159,6 +160,11 @@
             <h3>Note colour</h3>
             <p class="note">For notes you haven’t coloured yourself. Remembered on this browser.</p>
             <div id="default-swatches" class="swatches"></div>
+          </section>
+          <section>
+            <h3>Paper</h3>
+            <p class="note">Page size for printing the sheet music.</p>
+            <div id="paper-choices" class="choices"></div>
           </section>
           <section>
             <h3>Midi keyboard</h3>
@@ -196,6 +202,7 @@
             <dt>← → / ⇧← →</dt><dd>Move / resize selection by grid</dd>
             <dt>⌘S / ⇧⌘S</dt><dd>Save / save a copy</dd>
             <dt>⌘O</dt><dd>Open a MIDI file</dd>
+            <dt>⌘P</dt><dd>Print the sheet music (or save a PDF)</dd>
             <dt>⌘D</dt><dd>Duplicate</dd>
             <dt>⌘C ⌘X ⌘V</dt><dd>Copy, cut, paste at playhead</dd>
             <dt>⌘A / Esc</dt><dd>Select all / deselect</dd>

@@ -620,3 +620,40 @@ button.danger:hover { background: var(--danger-fill); }
 .dialog-buttons button .msr { font-size: 17px; }
 .swatches.disabled { opacity: 0.4; pointer-events: none; }
 .transcribe-option { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font: 19px var(--serif); color: var(--ink-soft); }
+
+/* --- printing the sheet music ----------------------------------------------
+   The pages are drawn onto canvases and added to the document only while the print
+   dialog is open; on screen they are never shown. */
+#print-root {
+  display: none;
+}
+
+@media print {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    overflow: visible;
+    height: auto;
+  }
+  body > *:not(#print-root) {
+    display: none !important;
+  }
+  #print-root {
+    display: block;
+  }
+  .print-page {
+    break-after: page;
+    page-break-after: always;
+  }
+  .print-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+  .print-page > canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}

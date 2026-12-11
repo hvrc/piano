@@ -9,6 +9,7 @@ import { engrave, signatureLayout, staffOffset } from '../music/notation';
 import type { Store } from '../state/store';
 import { BEATS_PER_BAR } from '../timeline/grid';
 import type { Layout } from './layout';
+import { paginate } from './paging';
 import { C, SERIF } from './theme';
 
 // --- SMuFL code points -------------------------------------------------------
@@ -66,6 +67,32 @@ const MIN_SP = 5;
 const MAX_SP = 18;
 export const DEFAULT_SP = 8.5;
 
+// --- printing ----------------------------------------------------------------
+
+/**
+ * Staff spaces across a printed page. Engraved piano music runs about 180mm of staff to a
+ * 1.75mm space, so ~103; the screen is denser than that because it can scroll.
+ */
+const PRINT_SPACES_ACROSS = 103;
+const TITLE_BLOCK = 8; // staff spaces reserved for the title and caption on page one
+const FOOTER_BLOCK = 3; // ... and at the foot of every page for the page number
+const PRINT_PAD = 4.5; // air above and below a printed system: tighter than the scrolling view
+const PRINT_INK = '#17150f'; // not pure black: printers overdo it, and the app's ink is warm
+/** Ballet is the app's hand, lovely for a title and unreadable at caption size. */
+const PRINT_TEXT = '"Iowan Old Style", Palatino, Georgia, serif';
+
+export interface PrintSpec {
+  /** The whole page, in CSS pixels. */
+  width: number;
+  height: number;
+  /** Blank edge on all four sides. */
+  margin: number;
+  /** Device pixels per CSS pixel, so the page is not printed at screen resolution. */
+  scale: number;
+  title: string;
+}
+
+
 interface Column {
   start: number;
   /** Width in staff spaces. */
@@ -107,6 +134,10 @@ export class SheetView {
   private laidOutFor = { w: 0, sp: 0, measures: -1 };
   private contentH = 0;
   private fontAsked = false;
+  /** Set while printing: the layout is done for a page's content box, not the canvas. */
+  private pageSize: { w: number; h: number } | null = null;
+  /** Air above and below each system. Print sets its own, tighter than the scrolling view. */
+  private padSpaces = SYSTEM_PAD;
 
   constructor(
     private store: Store,
@@ -133,6 +164,15 @@ export class SheetView {
       .catch(() => {});
   }
 
+  /** The box the score is laid out into: the canvas, or a page while printing. */
+  private get viewW(): number {
+    return this.pageSize?.w ?? this.layout.width;
+  }
+
+  private get viewH(): number {
+    return this.pageSize?.h ?? this.layout.height;
+  }
+
   /** The notes changed: the score has to be built again. */
   invalidate(): void {
     this.score = null;
@@ -155,7 +195,7 @@ export class SheetView {
   }
 
   scrollBy(dy: number): void {
-    this.scroll = Math.max(0, Math.min(Math.max(0, this.contentH - this.layout.height), this.scroll + dy));
+    this.scroll = Math.max(0, Math.min(Math.max(0, this.contentH - this.viewH), this.scroll + dy));
   }
 
   /** Quantisation grid: follows the app's grid where that makes sense for notation. */
@@ -174,7 +214,7 @@ export class SheetView {
   /** Pack the measures into systems that fit the canvas width. */
   private ensureLayout(): void {
     const score = this.ensureScore();
-    const w = this.layout.width;
+    const w = this.viewW;
     if (this.laidOutFor.w === w && this.laidOutFor.sp === this.sp && this.laidOutFor.measures === score.measures.length) {
       return;
     }
@@ -208,7 +248,7 @@ export class SheetView {
 
     this.systems = [];
     let i = 0;
-    let top = SYSTEM_PAD * SP;
+    let top = this.padSpaces * SP;
     while (i < boxes.length) {
       const first = this.systems.length === 0;
       const left = headW + (first ? timeW : 0);
@@ -244,10 +284,10 @@ export class SheetView {
         left,
         right: x,
       });
-      top += (SYSTEM_H + SYSTEM_PAD * 2) * SP;
+      top += (SYSTEM_H + this.padSpaces * 2) * SP;
     }
     this.contentH = top;
-    this.scroll = Math.max(0, Math.min(Math.max(0, this.contentH - this.layout.height), this.scroll));
+    this.scroll = Math.max(0, Math.min(Math.max(0, this.contentH - this.viewH), this.scroll));
   }
 
   /** Keep the system the playhead is in on screen. */
@@ -255,7 +295,7 @@ export class SheetView {
     const beat = this.playheadBeat();
     const sys = this.systems.find((s) => beat >= s.startBeat && beat < s.endBeat);
     if (!sys) return;
-    const h = this.layout.height;
+    const h = this.viewH;
     const topY = sys.top - SYSTEM_PAD * this.sp;
     const botY = sys.top + (SYSTEM_H + SYSTEM_PAD) * this.sp;
     if (topY < this.scroll) this.scroll = topY;
@@ -282,9 +322,8 @@ export class SheetView {
 
   draw(g: CanvasRenderingContext2D): void {
     this.requestFont();
-    const { layout } = this;
     g.fillStyle = C.rowWhite;
-    g.fillRect(0, 0, layout.width, layout.height);
+    g.fillRect(0, 0, this.viewW, this.viewH);
     this.ensureLayout();
     const score = this.score!;
     const SP = this.sp;
@@ -292,7 +331,7 @@ export class SheetView {
     g.save();
     g.translate(0, -this.scroll);
     const viewTop = this.scroll;
-    const viewBottom = this.scroll + layout.height;
+    const viewBottom = this.scroll + this.viewH;
 
     for (const sys of this.systems) {
       if (sys.top + (SYSTEM_H + SYSTEM_PAD) * SP < viewTop) continue;
@@ -302,7 +341,7 @@ export class SheetView {
     this.drawPlayhead(g);
     g.restore();
 
-    this.drawCaption(g, score);
+    this.drawCaption(g);
   }
 
   private staffTop(sys: System, which: 0 | 1): number {
@@ -666,18 +705,125 @@ export class SheetView {
     );
   }
 
+  /** What the notation is, and where it had to round: shown on screen and printed under the title. */
+  caption(): string {
+    const score = this.ensureScore();
+    const parts = [`${this.store.bpm.toFixed(2).replace(/\.00$/, '')} BPM · 4/4`, keyName(score.fifths)];
+    if (score.approximated) parts.push(`quantised to 1/${Math.round(4 / this.unit)}`);
+    return parts.join('   ·   ');
+  }
+
+  // ------------------------------------------------------------------ printing
+
+  /**
+   * Engrave the score onto pages. The systems are laid out for a page's content box instead of
+   * the canvas, and cut between systems so none is split across a page break. The live layout
+   * is put back before this returns, so the view on screen is untouched.
+   */
+  renderPages(spec: PrintSpec): HTMLCanvasElement[] {
+    const saved = {
+      sp: this.sp,
+      scroll: this.scroll,
+      systems: this.systems,
+      contentH: this.contentH,
+      laidOutFor: this.laidOutFor,
+      pageSize: this.pageSize,
+      padSpaces: this.padSpaces,
+      ink: C.noteInk,
+    };
+    try {
+      C.noteInk = PRINT_INK;
+      const contentW = spec.width - spec.margin * 2;
+      const contentH = spec.height - spec.margin * 2;
+      this.sp = contentW / PRINT_SPACES_ACROSS;
+      this.pageSize = { w: contentW, h: contentH };
+      this.padSpaces = PRINT_PAD;
+      this.scroll = 0;
+      this.laidOutFor = { w: 0, sp: 0, measures: -1 };
+      this.ensureLayout();
+
+      const SP = this.sp;
+      const stride = (SYSTEM_H + PRINT_PAD * 2) * SP;
+      const body = (first: boolean) => contentH - FOOTER_BLOCK * SP - (first ? TITLE_BLOCK * SP : 0);
+      const fits = (h: number) => Math.max(1, Math.floor(h / stride));
+      const perFirst = fits(body(true));
+      const perRest = fits(body(false));
+      const pages = paginate(this.systems.length, perFirst, perRest);
+      const caption = this.caption();
+      return pages.map(([a, b], i) => {
+        // A full page spreads its systems to fill the plate, as engraved music does; the last
+        // page, which is usually short, keeps its natural spacing instead of drifting apart.
+        const full = b - a === (i === 0 ? perFirst : perRest) && i < pages.length - 1;
+        const slack = full && b - a > 1 ? (body(i === 0) - (b - a) * stride) / (b - a - 1) : 0;
+        return this.drawPage(spec, caption, a, b, i, pages.length, stride + Math.max(0, slack));
+      });
+    } finally {
+      C.noteInk = saved.ink;
+      this.sp = saved.sp;
+      this.scroll = saved.scroll;
+      this.systems = saved.systems;
+      this.contentH = saved.contentH;
+      this.laidOutFor = saved.laidOutFor;
+      this.pageSize = saved.pageSize;
+      this.padSpaces = saved.padSpaces;
+    }
+  }
+
+  /** One printed page: its share of the systems, plus the title block and page number. */
+  private drawPage(
+    spec: PrintSpec,
+    caption: string,
+    from: number,
+    to: number,
+    index: number,
+    total: number,
+    rowStride: number,
+  ): HTMLCanvasElement {
+    const SP = this.sp;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(spec.width * spec.scale);
+    canvas.height = Math.round(spec.height * spec.scale);
+    const g = canvas.getContext('2d')!;
+    g.scale(spec.scale, spec.scale);
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, spec.width, spec.height);
+    g.fillStyle = PRINT_INK;
+    g.textBaseline = 'alphabetic';
+
+    let bodyTop = spec.margin;
+    if (index === 0) {
+      g.textAlign = 'center';
+      g.font = `${3.4 * SP}px ${SERIF}`;
+      g.fillText(spec.title, spec.width / 2, spec.margin + 3.4 * SP);
+      g.font = `${1.45 * SP}px ${PRINT_TEXT}`;
+      g.fillText(caption, spec.width / 2, spec.margin + 6 * SP);
+      bodyTop += TITLE_BLOCK * SP;
+    }
+
+    // Each system is placed on its own row, so a full page spreads to fill the plate.
+    for (let i = from; i < to; i++) {
+      g.save();
+      g.translate(spec.margin, bodyTop + (i - from) * rowStride - (this.systems[i].top - this.padSpaces * SP));
+      this.drawSystem(g, this.systems[i], this.score!, i === 0);
+      g.restore();
+    }
+
+    if (total > 1) {
+      g.fillStyle = PRINT_INK;
+      g.textAlign = 'center';
+      g.font = `${1.3 * SP}px ${PRINT_TEXT}`;
+      g.fillText(`${index + 1} / ${total}`, spec.width / 2, spec.height - spec.margin * 0.4);
+    }
+    return canvas;
+  }
+
   /** A line of plain text at the bottom: what the notation is, and where it had to round. */
-  private drawCaption(g: CanvasRenderingContext2D, score: Score): void {
-    const parts: string[] = [];
-    const u = this.unit;
-    parts.push(`${this.store.bpm.toFixed(2).replace(/\.00$/, '')} BPM · 4/4`);
-    parts.push(keyName(score.fifths));
-    if (score.approximated) parts.push(`quantised to 1/${Math.round(4 / u)}`);
+  private drawCaption(g: CanvasRenderingContext2D): void {
     g.font = `12px ${SERIF}`;
     g.textAlign = 'left';
     g.textBaseline = 'alphabetic';
     g.fillStyle = C.hint;
-    g.fillText(parts.join('   ·   '), 10, this.layout.height - 8);
+    g.fillText(this.caption(), 10, this.viewH - 8);
   }
 }
 

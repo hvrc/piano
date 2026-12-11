@@ -1,7 +1,9 @@
 // The settings panel (replaces the old shortcuts overlay): theme, default note colour, MIDI
 // keyboard, sound status, and the shortcut list.
 import { THEME_LABELS, THEMES } from '../render/theme';
+import { prefs } from '../state/prefs';
 import { $ } from './dom';
+import { defaultPaper, PAPER_LABELS, PAPER_SIZES } from './printSheet';
 import { THEME_ICONS, type ThemeController } from './themeToggle';
 
 export interface SettingsPanel {
@@ -35,6 +37,23 @@ export function mountSettings(theme: ThemeController, onConnectMidi: () => void)
   };
   theme.subscribe(syncTheme);
   syncTheme();
+
+  // Paper size for printing
+  const papers = $('paper-choices');
+  for (const size of PAPER_SIZES) {
+    const b = document.createElement('button');
+    b.className = 'text';
+    b.dataset.paper = size;
+    b.textContent = PAPER_LABELS[size];
+    b.addEventListener('click', () => prefs.set({ paper: size }));
+    papers.append(b);
+  }
+  const syncPaper = () => {
+    const current = prefs.value.paper ?? defaultPaper();
+    for (const b of papers.querySelectorAll<HTMLButtonElement>('button')) b.classList.toggle('on', b.dataset.paper === current);
+  };
+  prefs.subscribe(syncPaper);
+  syncPaper();
 
   // MIDI keyboard
   const midiStatus = $('midi-status');
